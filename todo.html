@@ -238,16 +238,21 @@
         }
 
         .todo-item.status-done {
-            opacity: 0.7;
+            border-left: 4px solid #22c55e;
+        }
+
+        body.dark-theme .todo-item.status-done {
+            border-left-color: #4ade80;
         }
 
         .todo-item.status-done .todo-text {
             text-decoration: line-through;
-            color: var(--text-secondary);
+            color: #22c55e;
+            font-weight: 500;
         }
 
-        .todo-item.status-done input[type="checkbox"] {
-            accent-color: #22c55e;
+        body.dark-theme .todo-item.status-done .todo-text {
+            color: #4ade80;
         }
 
         .todo-item input[type="checkbox"] {
