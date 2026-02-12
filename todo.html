@@ -165,9 +165,34 @@
             background: var(--todo-hover);
         }
 
-        .todo-item.completed .todo-text {
+        .todo-item.status-started {
+            border-left: 4px solid #f59e0b;
+        }
+
+        body.dark-theme .todo-item.status-started {
+            border-left-color: #fbbf24;
+        }
+
+        .todo-item.status-started .todo-text {
+            color: #f59e0b;
+            font-weight: 500;
+        }
+
+        body.dark-theme .todo-item.status-started .todo-text {
+            color: #fbbf24;
+        }
+
+        .todo-item.status-done {
+            opacity: 0.7;
+        }
+
+        .todo-item.status-done .todo-text {
             text-decoration: line-through;
             color: var(--text-secondary);
+        }
+
+        .todo-item.status-done input[type="checkbox"] {
+            accent-color: #22c55e;
         }
 
         .todo-item input[type="checkbox"] {
@@ -182,6 +207,7 @@
             font-size: 16px;
             color: var(--text-primary);
             transition: color 0.3s;
+            cursor: pointer;
         }
 
         .delete-btn {
@@ -271,7 +297,13 @@
         const todoCount = document.getElementById('todo-count');
         const themeToggle = document.getElementById('theme-toggle');
 
-        let todos = JSON.parse(localStorage.getItem('todos') || '[]');
+        let todos = JSON.parse(localStorage.getItem('todos') || '[]').map(todo => {
+            // Migrate old boolean 'completed' to new status string
+            if (typeof todo.completed === 'boolean') {
+                return { text: todo.text, status: todo.completed ? 'done' : 'pending' };
+            }
+            return todo;
+        });
 
         // Theme management
         function initTheme() {
@@ -306,14 +338,14 @@
             } else {
                 todos.forEach((todo, index) => {
                     const li = document.createElement('li');
-                    li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+                    li.className = `todo-item status-${todo.status}`;
                     li.setAttribute('draggable', 'true');
                     li.dataset.index = index;
 
                     li.innerHTML = `
                         <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
-                        <input type="checkbox" ${todo.completed ? 'checked' : ''} onchange="toggleComplete(${index})">
-                        <span class="todo-text">${escapeHtml(todo.text)}</span>
+                        <input type="checkbox" ${todo.status === 'done' ? 'checked' : ''} onchange="toggleComplete(${index})">
+                        <span class="todo-text" onclick="toggleStarted(${index})">${escapeHtml(todo.text)}</span>
                         <button class="delete-btn" onclick="deleteTodo(${index})" title="Delete task">&times;</button>
                     `;
 
@@ -321,23 +353,46 @@
                 });
             }
 
-            const pendingCount = todos.filter(t => !t.completed).length;
-            todoCount.textContent = `${pendingCount} task${pendingCount !== 1 ? 's' : ''} pending`;
+            const pendingCount = todos.filter(t => t.status === 'pending').length;
+            const startedCount = todos.filter(t => t.status === 'started').length;
+            if (startedCount > 0) {
+                todoCount.textContent = `${pendingCount} pending, ${startedCount} started`;
+            } else {
+                todoCount.textContent = `${pendingCount} task${pendingCount !== 1 ? 's' : ''} pending`;
+            }
         }
 
         function addTodo() {
             const text = todoInput.value.trim();
             if (text === '') return;
 
-            todos.unshift({ text, completed: false });
+            todos.unshift({ text, status: 'pending' });
             saveTodos();
             renderTodos();
             todoInput.value = '';
             todoInput.focus();
         }
 
+        function toggleStarted(index) {
+            const todo = todos[index];
+            if (todo.status === 'pending') {
+                todo.status = 'started';
+            } else if (todo.status === 'started') {
+                todo.status = 'pending';
+            }
+            saveTodos();
+            renderTodos();
+        }
+
         function toggleComplete(index) {
-            todos[index].completed = !todos[index].completed;
+            const todo = todos[index];
+            if (todo.status === 'pending') {
+                todo.status = 'done';
+            } else if (todo.status === 'started') {
+                todo.status = 'done';
+            } else if (todo.status === 'done') {
+                todo.status = 'pending';
+            }
             saveTodos();
             renderTodos();
         }
