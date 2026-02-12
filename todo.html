@@ -208,6 +208,42 @@
         .empty-state p {
             font-size: 14px;
         }
+
+        /* Drag and Drop Styles */
+        .drag-handle {
+            cursor: grab;
+            color: var(--text-secondary);
+            font-size: 18px;
+            padding: 4px 6px;
+            border-radius: 4px;
+            transition: background 0.2s, color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .drag-handle:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: var(--text-primary);
+        }
+
+        body.dark-theme .drag-handle:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .todo-item.dragging {
+            opacity: 0.5;
+            border: 2px dashed #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        body.dark-theme .todo-item.dragging {
+            background: rgba(102, 126, 234, 0.15);
+        }
+
+        .todo-list.drag-over {
+            border-top: 2px dashed #667eea;
+        }
     </style>
 </head>
 <body>
@@ -271,8 +307,11 @@
                 todos.forEach((todo, index) => {
                     const li = document.createElement('li');
                     li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+                    li.setAttribute('draggable', 'true');
+                    li.dataset.index = index;
 
                     li.innerHTML = `
+                        <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
                         <input type="checkbox" ${todo.completed ? 'checked' : ''} onchange="toggleComplete(${index})">
                         <span class="todo-text">${escapeHtml(todo.text)}</span>
                         <button class="delete-btn" onclick="deleteTodo(${index})" title="Delete task">&times;</button>
@@ -326,6 +365,75 @@
         });
 
         themeToggle.addEventListener('click', toggleTheme);
+
+        // Drag and Drop Event Handlers
+        let draggedIndex = null;
+
+        function handleDragStart(e) {
+            draggedIndex = e.target.closest('.todo-item').dataset.index;
+            e.target.closest('.todo-item').classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            e.target.closest('.todo-item').classList.remove('dragging');
+            todoList.classList.remove('drag-over');
+            draggedIndex = null;
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            todoList.classList.add('drag-over');
+
+            const afterElement = getDragAfterElement(todoList, e.clientY);
+            const draggable = document.querySelector('.dragging');
+            if (afterElement == null) {
+                todoList.appendChild(draggable);
+            } else {
+                todoList.insertBefore(draggable, afterElement);
+            }
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            todoList.classList.remove('drag-over');
+
+            const todoItems = Array.from(todoList.querySelectorAll('.todo-item'));
+            const newOrder = todoItems.map(item => {
+                const index = parseInt(item.dataset.index);
+                return todos[index];
+            });
+
+            // Remove dragging item from old position and insert at new position
+            const draggingItem = newOrder.find((_, i) => i === draggedIndex);
+            if (draggingItem) {
+                const newindex = newOrder.indexOf(draggingItem);
+                todos.splice(draggedIndex, 1);
+                todos.splice(newindex, 0, draggingItem);
+                saveTodos();
+            }
+        }
+
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.todo-item:not(.dragging)')];
+
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        // Attach drag events to todo list (delegated)
+        todoList.addEventListener('dragstart', handleDragStart);
+        todoList.addEventListener('dragend', handleDragEnd);
+        todoList.addEventListener('dragover', handleDragOver);
+        todoList.addEventListener('drop', handleDrop);
 
         initTheme();
         renderTodos();
