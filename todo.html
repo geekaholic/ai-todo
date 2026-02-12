@@ -84,7 +84,14 @@
             color: var(--header-text);
         }
 
-        .theme-toggle {
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .theme-toggle,
+        .export-toggle {
             background: none;
             border: none;
             color: var(--header-text);
@@ -98,8 +105,56 @@
             justify-content: center;
         }
 
-        .theme-toggle:hover {
+        .theme-toggle:hover,
+        .export-toggle:hover {
             background: rgba(255, 255, 255, 0.15);
+        }
+
+        #export-menu {
+            display: none;
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            background: var(--bg-container);
+            border-radius: 8px;
+            box-shadow: 0 10px 30px var(--shadow-color);
+            padding: 8px 0;
+            min-width: 160px;
+            z-index: 100;
+        }
+
+        #export-menu.show {
+            display: block;
+        }
+
+        #export-menu button {
+            width: 100%;
+            padding: 10px 16px;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 14px;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #export-menu button:hover {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+        }
+
+        body.dark-theme #export-menu button:hover {
+            background: rgba(102, 126, 234, 0.2);
+            color: #a5b4fc;
+        }
+
+        #export-menu button.import-btn {
+            display: none;
+        }
+
+        #import-input {
+            display: none;
         }
 
         .input-area {
@@ -276,11 +331,21 @@
     <div class="container">
         <div class="header">
             <h1>📝 Todo List</h1>
-            <div style="display: flex; flex-direction: column; align-items: flex-end; flex: 1;">
+            <div class="header-actions">
                 <button class="theme-toggle" id="theme-toggle" title="Toggle dark mode">🌙</button>
-                <p id="todo-count" style="margin-top: 8px;">0 tasks pending</p>
+                <div style="position: relative;">
+                    <button class="export-toggle" id="export-toggle" title="Export/Import todos">📥</button>
+                    <div id="export-menu">
+                        <button id="export-btn">Download JSON</button>
+                        <button id="upload-btn">Upload JSON</button>
+                        <button id="import-yaml-btn" class="import-btn">Import from File</button>
+                    </div>
+                </div>
+                <p id="todo-count" style="margin-top: 0; margin-left: 8px;">0 tasks pending</p>
             </div>
         </div>
+
+        <input type="file" id="import-input" accept=".json">
 
         <div class="input-area">
             <input type="text" id="todo-input" placeholder="Add a new task...">
@@ -309,7 +374,7 @@
         function initTheme() {
             const savedTheme = localStorage.getItem('theme');
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            
+
             if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
                 document.body.classList.add('dark-theme');
                 themeToggle.textContent = '☀️';
@@ -324,6 +389,50 @@
             const isDark = document.body.classList.contains('dark-theme');
             themeToggle.textContent = isDark ? '☀️' : '🌙';
             localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+
+        // Export/Import functions
+        function generateJSON() {
+            return JSON.stringify(todos, null, 2);
+        }
+
+        function downloadFile(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function parseJSON(json) {
+            try {
+                const parsed = JSON.parse(json);
+                if (!Array.isArray(parsed)) {
+                    throw new Error('JSON must be an array of todos');
+                }
+                parsed.forEach((todo, index) => {
+                    if (typeof todo.text !== 'string' || typeof todo.status !== 'string') {
+                        throw new Error(`Todo at index ${index} is missing required fields (text and status)`);
+                    }
+                });
+                return parsed;
+            } catch (err) {
+                throw new Error('Malformed JSON file: ' + err.message);
+            }
+        }
+
+        function showExportMenu() {
+            const menu = document.getElementById('export-menu');
+            menu.classList.toggle('show');
+        }
+
+        function closeExportMenu() {
+            const menu = document.getElementById('export-menu');
+            menu.classList.remove('show');
         }
 
         function renderTodos() {
@@ -489,6 +598,55 @@
         todoList.addEventListener('dragend', handleDragEnd);
         todoList.addEventListener('dragover', handleDragOver);
         todoList.addEventListener('drop', handleDrop);
+
+        // Export/Import event listeners
+        themeToggle.addEventListener('click', toggleTheme);
+        document.getElementById('export-toggle').addEventListener('click', showExportMenu);
+        document.getElementById('export-btn').addEventListener('click', () => {
+            const json = generateJSON();
+            downloadFile('todos.json', json, 'application/json;charset=utf-8');
+            closeExportMenu();
+        });
+        document.getElementById('upload-btn').addEventListener('click', () => {
+            document.getElementById('import-input').click();
+        });
+        document.getElementById('import-yaml-btn').addEventListener('click', () => {
+            document.getElementById('import-input').click();
+        });
+        document.getElementById('import-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const content = event.target.result;
+                    const parsedTodos = parseJSON(content);
+                    if (parsedTodos.length > 0) {
+                        if (confirm(`Import ${parsedTodos.length} tasks? This will replace your current list.`)) {
+                            todos = parsedTodos;
+                            saveTodos();
+                            renderTodos();
+                        }
+                    } else {
+                        alert('No valid todos found in the file.');
+                    }
+                } catch (err) {
+                    alert('Error: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = ''; // Reset input
+        });
+
+        // Close menu when clicking outside
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('export-menu');
+            const toggle = document.getElementById('export-toggle');
+            if (!menu.contains(e.target) && e.target !== toggle) {
+                closeExportMenu();
+            }
+        });
 
         initTheme();
         renderTodos();
