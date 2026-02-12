@@ -91,7 +91,8 @@
         }
 
         .theme-toggle,
-        .export-toggle {
+        .export-toggle,
+        .shred-toggle {
             background: none;
             border: none;
             color: var(--header-text);
@@ -106,7 +107,8 @@
         }
 
         .theme-toggle:hover,
-        .export-toggle:hover {
+        .export-toggle:hover,
+        .shred-toggle:hover {
             background: rgba(255, 255, 255, 0.15);
         }
 
@@ -346,6 +348,7 @@
                         <button id="import-yaml-btn" class="import-btn">Import from File</button>
                     </div>
                 </div>
+                <button class="shred-toggle" id="shred-toggle" title="Delete all tasks">🗑️</button>
                 <p id="todo-count" style="margin-top: 0; margin-left: 8px;">0 tasks pending</p>
             </div>
         </div>
@@ -366,6 +369,7 @@
         const todoList = document.getElementById('todo-list');
         const todoCount = document.getElementById('todo-count');
         const themeToggle = document.getElementById('theme-toggle');
+        const shredToggle = document.getElementById('shred-toggle');
 
         let todos = JSON.parse(localStorage.getItem('todos') || '[]').map(todo => {
             // Migrate old boolean 'completed' to new status string
@@ -517,6 +521,14 @@
             renderTodos();
         }
 
+        function shredAllTodos() {
+            if (confirm('Are you sure you want to delete all tasks? This cannot be undone.')) {
+                todos = [];
+                saveTodos();
+                renderTodos();
+            }
+        }
+
         function saveTodos() {
             localStorage.setItem('todos', JSON.stringify(todos));
         }
@@ -653,6 +665,7 @@
             }
         });
 
+        shredToggle.addEventListener('click', shredAllTodos);
         initTheme();
         renderTodos();
     </script>
