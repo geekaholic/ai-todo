@@ -1,0 +1,337 @@
+/* CSS Custom Properties for Theming */
+:root {
+    --bg-body: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --bg-container: white;
+    --bg-header: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --header-text: white;
+    --border-color: #eee;
+    --input-bg: transparent;
+    --text-primary: #333;
+    --text-secondary: #999;
+    --todo-hover: #fafafa;
+    --delete-btn-hover: #ffe5e5;
+    --shadow-color: rgba(0, 0, 0, 0.3);
+}
+
+body.dark-theme {
+    --bg-body: linear-gradient(135deg, #0f0c29 0%, #302b63 100%);
+    --bg-container: #1a1a2e;
+    --bg-header: linear-gradient(135deg, #16213e 0%, #0f3460 100%);
+    --header-text: #e0e0e0;
+    --border-color: #3a3a5a;
+    --input-bg: #16213e;
+    --text-primary: #e0e0e0;
+    --text-secondary: #a0a0b0;
+    --todo-hover: #252545;
+    --delete-btn-hover: #4a3b3b;
+    --shadow-color: rgba(0, 0, 0, 0.5);
+}
+
+/* Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Base Styles */
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    background: var(--bg-body);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    transition: background 0.3s;
+}
+
+.container {
+    background: var(--bg-container);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px var(--shadow-color);
+    width: 100%;
+    max-width: 450px;
+    overflow: hidden;
+    transition: background 0.3s, box-shadow 0.3s;
+}
+
+/* Header */
+.header {
+    background: var(--bg-header);
+    padding: 24px 28px;
+    color: var(--header-text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.header h1 {
+    font-size: 24px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header p {
+    font-size: 14px;
+    opacity: 0.9;
+    margin-top: 4px;
+    color: var(--header-text);
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.theme-toggle,
+.export-toggle,
+.shred-toggle {
+    background: none;
+    border: none;
+    color: var(--header-text);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 6px;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.theme-toggle:hover,
+.export-toggle:hover,
+.shred-toggle:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* Export Menu */
+#export-menu {
+    display: none;
+    position: absolute;
+    top: 70px;
+    right: 20px;
+    background: var(--bg-container);
+    border-radius: 8px;
+    box-shadow: 0 10px 30px var(--shadow-color);
+    padding: 8px 0;
+    min-width: 160px;
+    z-index: 100;
+}
+
+#export-menu.show {
+    display: block;
+}
+
+#export-menu button {
+    width: 100%;
+    padding: 10px 16px;
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+#export-menu button:hover {
+    background: rgba(102, 126, 234, 0.1);
+    color: #667eea;
+}
+
+body.dark-theme #export-menu button:hover {
+    background: rgba(102, 126, 234, 0.2);
+    color: #a5b4fc;
+}
+
+#export-menu button.import-btn {
+    display: none;
+}
+
+#import-input {
+    display: none;
+}
+
+/* Input Area */
+.input-area {
+    padding: 20px 24px;
+    display: flex;
+    gap: 10px;
+    border-bottom: 1px solid var(--border-color);
+    transition: border-color 0.3s;
+}
+
+.input-area input {
+    flex: 1;
+    padding: 12px 16px;
+    background: var(--input-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s, background 0.3s, color 0.3s;
+}
+
+.input-area input:focus {
+    border-color: #667eea;
+}
+
+.input-area button {
+    padding: 12px 20px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+}
+
+.input-area button:hover {
+    background: #5a6fd6;
+}
+
+.input-area button:active {
+    transform: scale(0.95);
+}
+
+/* Todo List */
+.todo-list {
+    list-style: none;
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+.todo-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border-color);
+    transition: background 0.2s, border-color 0.3s;
+}
+
+.todo-item:hover {
+    background: var(--todo-hover);
+}
+
+/* Status Styles */
+.todo-item.status-started {
+    border-left: 4px solid #f59e0b;
+}
+
+body.dark-theme .todo-item.status-started {
+    border-left-color: #fbbf24;
+}
+
+.todo-item.status-started .todo-text {
+    color: #f59e0b;
+    font-weight: 500;
+}
+
+body.dark-theme .todo-item.status-started .todo-text {
+    color: #fbbf24;
+}
+
+.todo-item.status-done {
+    border-left: 4px solid #22c55e;
+}
+
+body.dark-theme .todo-item.status-done {
+    border-left-color: #4ade80;
+}
+
+.todo-item.status-done .todo-text {
+    text-decoration: line-through;
+    color: #22c55e;
+    font-weight: 500;
+}
+
+body.dark-theme .todo-item.status-done .todo-text {
+    color: #4ade80;
+}
+
+/* Todo Item Components */
+.todo-item input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: #667eea;
+}
+
+.todo-text {
+    flex: 1;
+    font-size: 16px;
+    color: var(--text-primary);
+    transition: color 0.3s;
+    cursor: pointer;
+}
+
+.delete-btn {
+    background: none;
+    border: none;
+    color: #ff6b6b;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 6px;
+    transition: background 0.2s, color 0.3s;
+}
+
+.delete-btn:hover {
+    background: var(--delete-btn-hover);
+}
+
+/* Empty State */
+.empty-state {
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.empty-state p {
+    font-size: 14px;
+}
+
+/* Drag and Drop Styles */
+.drag-handle {
+    cursor: grab;
+    color: var(--text-secondary);
+    font-size: 18px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    transition: background 0.2s, color 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.drag-handle:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: var(--text-primary);
+}
+
+body.dark-theme .drag-handle:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.todo-item.dragging {
+    opacity: 0.5;
+    border: 2px dashed #667eea;
+    background: rgba(102, 126, 234, 0.1);
+}
+
+body.dark-theme .todo-item.dragging {
+    background: rgba(102, 126, 234, 0.15);
+}
+
+.todo-list.drag-over {
+    border-top: 2px dashed #667eea;
+}
