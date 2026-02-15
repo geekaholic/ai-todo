@@ -2,6 +2,26 @@
 
 A modern, feature-rich todo list application with dark mode support, drag-and-drop reordering, and data persistence.
 
+## Quick Start
+
+Run the startup script to start a local web server and open the app:
+
+```bash
+./start.sh
+```
+
+By default, the app will be available at `http://localhost:8080`. To use a different port:
+
+```bash
+PORT=3000 ./start.sh
+```
+
+The script will:
+1. Start a Python HTTP server
+2. Wait for the server to be ready
+3. Open the app in your default browser
+4. Automatically shut down the server when you stop the script
+
 ## Features
 
 - ✅ **Three-state task management**: Pending, Started, and Done
